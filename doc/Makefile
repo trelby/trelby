@@ -1,4 +1,4 @@
-XSLTPROC = xsltproc
+XSLTPROC = xsltproc --nonet
 GZIP = gzip -n -9 -f
 
 BOOK_HTML_TARGET = manual.html
@@ -11,13 +11,9 @@ MANPAGE_SOURCE = refentry.xml
 MANPAGE = trelby.1
 MANPAGE_GZIP_TARGET = $(MANPAGE).gz
 
-ifneq ($(wildcard /usr/share/sgml/docbook/stylesheet/xsl/),)
-  XSL_MANPAGE = /usr/share/sgml/docbook/stylesheet/xsl/docbook-xsl/manpages/docbook.xsl
-  XSL_HTML = html-stylesheet-deb.xsl
-else
-  XSL_MANPAGE = /usr/share/sgml/docbook/xsl-stylesheets/manpages/docbook.xsl
-  XSL_HTML = html-stylesheet.xsl
-endif
+# Resolved to the installed stylesheets by the system XML catalog.
+XSL_MANPAGE = http://docbook.sourceforge.net/release/xsl/current/manpages/docbook.xsl
+XSL_HTML = html-stylesheet.xsl
 
 
 # Book xsltproc options for HTML output
