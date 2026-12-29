@@ -1,5 +1,5 @@
 XSLTPROC = xsltproc
-GZIP = gzip -n -9
+GZIP = gzip -n -9 -f
 
 BOOK_HTML_TARGET = manual.html
 
