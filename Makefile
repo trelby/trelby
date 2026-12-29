@@ -1,4 +1,6 @@
-.PHONY : clean dist
+.PHONY : clean dist run venv test
+
+VENV = .venv
 
 dist: trelby/names.txt.gz trelby/dict_en.dat.gz trelby/manual.html trelby/trelby.1.gz
 	cp trelby/trelby.1.gz doc/
@@ -14,6 +16,16 @@ trelby/manual.html: doc/*
 
 trelby/trelby.1.gz: doc/*
 	make -C doc manpage && mv doc/trelby.1.gz trelby/
+
+venv: $(VENV)/.requirements-installed
+
+$(VENV)/.requirements-installed: requirements.txt
+	python3 -m venv $(VENV_FLAGS) $(VENV)
+	$(VENV)/bin/python -m pip install -r requirements.txt
+	touch $@
+
+run: dist venv
+	$(VENV)/bin/python trelby.py
 
 clean:
 	rm -f trelby/*.pyc tests/*.pyc trelby/names.txt.gz trelby/dict_en.dat.gz trelby/manual.html trelby/trelby.1.gz doc/trelby.1.gz
