@@ -15,6 +15,8 @@ MANPAGE_GZIP_TARGET = $(MANPAGE).gz
 XSL_MANPAGE = http://docbook.sourceforge.net/release/xsl/current/manpages/docbook.xsl
 XSL_HTML = html-stylesheet.xsl
 
+XSL_HINT = { echo "If docbook.xsl could not be loaded, install the DocBook XSL stylesheets (see README.md)." >&2; exit 1; }
+
 
 # Book xsltproc options for HTML output
 # Note: --stringparam arguments no longer go here; 
@@ -31,10 +33,10 @@ manpage: $(MANPAGE_GZIP_TARGET)
 
 $(BOOK_HTML_TARGET): $(BOOK_ALL_SOURCE) $(BOOK_VERSION_SOURCE)
 	$(XSLTPROC) $(BOOK_HTML_XSLTPROC_OPTS) \
-           --output $(BOOK_HTML_TARGET) $(XSL_HTML) $(BOOK_XML_SOURCE)
+           --output $(BOOK_HTML_TARGET) $(XSL_HTML) $(BOOK_XML_SOURCE) || $(XSL_HINT)
 
 $(MANPAGE_GZIP_TARGET): $(MANPAGE_SOURCE) $(BOOK_VERSION_SOURCE)
-	$(XSLTPROC) --output $(MANPAGE) $(XSL_MANPAGE) $(MANPAGE_SOURCE)
+	$(XSLTPROC) --output $(MANPAGE) $(XSL_MANPAGE) $(MANPAGE_SOURCE) || $(XSL_HINT)
 	$(GZIP) $(MANPAGE)
 
 book-clean:
