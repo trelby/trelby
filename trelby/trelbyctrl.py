@@ -45,6 +45,10 @@ KC_CTRL_N = 14
 KC_CTRL_P = 16
 KC_CTRL_V = 22
 
+# GTK moves the keyboard focus to another widget when these are left
+# unhandled.
+FOCUS_KEYS = (wx.WXK_LEFT, wx.WXK_RIGHT, wx.WXK_UP, wx.WXK_DOWN, wx.WXK_TAB)
+
 
 class MyCtrl(wx.Control):
 
@@ -78,12 +82,7 @@ class MyCtrl(wx.Control):
         lt = idToLTMap[event.GetId()]
 
         self.sp.convertTypeTo(lt, True)
-        self.sp.cmdPost(cs)
-
-        if cs.needsVisifying:
-            self.makeLineVisible(self.sp.line)
-
-        self.updateScreen()
+        self.post_update(cs, config.SCROLL_CENTER)
 
     def clearVars(self):
         self.mouseSelectActive = False
@@ -452,6 +451,10 @@ class MyCtrl(wx.Control):
         self.makeLineVisible(self.sp.line)
 
     def OnLeftDown(self, event, mark=False):
+        # wxWidgets only gives focus on click if this handler skips the event
+        if not mark:
+            self.SetFocus()
+
         if not self.mouseSelectActive:
             self.sp.clearMark()
             self.updateScreen()
@@ -1271,18 +1274,34 @@ class MyCtrl(wx.Control):
     def cmdTest(self, cs):
         pass
 
+    # run the command bound to the given key event, if any. returns True if
+    # there was one.
+    def runKeyCommand(self, ev):
+        cmd = self.gd.mainFrame.kbdCommands.get(util.Key.fromKE(ev).toInt())
+
+        if not cmd:
+            return False
+
+        if cmd.isMenu:
+            getattr(self.gd.mainFrame, "On" + cmd.name)()
+        else:
+            cs = screenplay.CommandState()
+            cs.mark = bool(ev.ShiftDown())
+            getattr(self, "cmd" + cmd.name)(cs)
+            self.post_update(cs, cmd.scrollDirection)
+
+        return True
+
     def OnKeyChar(self, ev):
+        # GetUnicodeKey() is 0 for arrows, Delete, function keys etc, and
+        # GetKeyCode() is 0 for non-ASCII characters, so text needs the former
+        # and commands the latter.
         kc = ev.GetUnicodeKey()
+        alt = ev.AltDown()
 
-        cs = screenplay.CommandState()
-        cs.mark = bool(ev.ShiftDown())
-        scrollDirection = config.SCROLL_CENTER
-
-        if not ev.ControlDown() and not ev.AltDown() and util.isValidInputChar(kc):
-            # WX2.6-FIXME: we should probably use GetUnicodeKey() (dunno
-            # how to get around the isValidInputChar test in the preceding
-            # line, need to test what GetUnicodeKey() returns on
-            # non-input-character events)
+        if not ev.ControlDown() and not alt and util.isValidInputChar(kc):
+            cs = screenplay.CommandState()
+            cs.mark = bool(ev.ShiftDown())
 
             addChar = True
 
@@ -1304,22 +1323,12 @@ class MyCtrl(wx.Control):
                 else:
                     self.sp.addCharCmd(cs)
 
-        else:
-            cmd = self.gd.mainFrame.kbdCommands.get(
-                util.Key(kc, ev.ControlDown(), ev.AltDown(), ev.ShiftDown()).toInt()
-            )
-
-            if cmd:
-                scrollDirection = cmd.scrollDirection
-                if cmd.isMenu:
-                    getattr(self.gd.mainFrame, "On" + cmd.name)()
-                    return
-                else:
-                    getattr(self, "cmd" + cmd.name)(cs)
-            else:
+            self.post_update(cs, config.SCROLL_CENTER)
+        elif not self.runKeyCommand(ev):
+            if alt or ev.GetKeyCode() not in FOCUS_KEYS:
                 ev.Skip()
-                return
 
+    def post_update(self, cs, scrollDirection):
         self.sp.cmdPost(cs)
 
         if self.gd.cfgGl.paginateInterval > 0:
